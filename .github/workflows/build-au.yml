@@ -1,0 +1,43 @@
+name: Build and validate Suno Logic AU
+on:
+  push:
+    branches: [main]
+    paths:
+      - CMakeLists.txt
+      - Source/**
+      - bridge/**
+      - scripts/**
+      - tests/**
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  macos-au:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Select Xcode 16.4
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer
+      - name: Build universal AU and validate native slice
+        run: bash scripts/build-cloud.sh
+      - name: Upload validated release
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SunoLogic-0.1-macOS-universal
+          path: |
+            dist/SunoLogic-0.1-macOS-universal.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-diagnostics
+          path: |
+            dist/build.log
+            dist/auval.log
+          if-no-files-found: warn
