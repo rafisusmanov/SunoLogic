@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Standalone Suno MCP client. No ChatGPT dependency. Python 3.9+, macOS Keychain."""
-import base64, hashlib, http.server, json, os, pathlib, secrets, subprocess, sys, time, urllib.error, urllib.parse, urllib.request, uuid, webbrowser
+import http.server as http_server
+import base64, hashlib, json, os, pathlib, secrets, subprocess, sys, time, urllib.error, urllib.parse, urllib.request, uuid, webbrowser
 
 SERVER = 'https://api.suno.com/mcp'
 APP = pathlib.Path.home() / 'Library/Application Support/Suno Logic'
@@ -68,14 +69,14 @@ def login():
     verifier=secrets.token_urlsafe(48); state=secrets.token_urlsafe(32)
     challenge=base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b'=').decode()
     callback={}
-    class Handler(http.server.BaseHTTPRequestHandler):
+    class Handler(http_server.BaseHTTPRequestHandler):
         def log_message(self,*a): pass
         def do_GET(self):
             u=urllib.parse.urlsplit(self.path); q=urllib.parse.parse_qs(u.query)
             if u.path!='/callback' or q.get('state',[''])[0]!=state:
                 self.send_error(400,'Invalid OAuth callback'); return
             callback.update({k:v[0] for k,v in q.items()}); self.send_response(200); self.send_header('Content-Type','text/plain; charset=utf-8'); self.end_headers(); self.wfile.write(b'Suno Logic: authorization received. Return to Logic Pro.')
-    with http.server.HTTPServer(('127.0.0.1',0),Handler) as server:
+    with http_server.HTTPServer(('127.0.0.1',0),Handler) as server:
         redirect='http://127.0.0.1:%d/callback'%server.server_port
         if not auth.get('registration_endpoint'): raise BridgeError('Suno does not advertise dynamic client registration. A registered client ID is required; contact Suno.')
         scopes=resource.get('scopes_supported') or auth.get('scopes_supported') or SCOPES
