@@ -1,0 +1,13 @@
+test_bad_reference_no_generation (test_bridge.Tests.test_bad_reference_no_generation) ... ok
+test_invalid_midi (test_bridge.Tests.test_invalid_midi) ... ok
+test_loop (test_bridge.Tests.test_loop) ... ok
+test_midi_no_wav (test_bridge.Tests.test_midi_no_wav) ... ok
+test_reference (test_bridge.Tests.test_reference) ... ok
+test_sse_and_content (test_bridge.Tests.test_sse_and_content) ... ok
+test_wav_confirm (test_bridge.Tests.test_wav_confirm) ... ok
+test_wav_no_credit_without_confirmation (test_bridge.Tests.test_wav_no_credit_without_confirmation) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.005s
+
+OK
