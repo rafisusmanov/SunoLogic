@@ -14,7 +14,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def http(url, method='GET', payload=None, headers=None, limit=16*1024*1024, redirects=False):
     if urllib.parse.urlsplit(url).scheme != 'https': raise BridgeError('HTTPS is required')
-    req=urllib.request.Request(url, data=payload, headers=headers or {}, method=method)
+    req=urllib.request.Request(url, data=payload, headers={'User-Agent':'SunoLogic/0.1', **(headers or {})}, method=method)
     try:
         opener=urllib.request.build_opener() if redirects else urllib.request.build_opener(NoRedirect())
         with opener.open(req, timeout=90) as r:
