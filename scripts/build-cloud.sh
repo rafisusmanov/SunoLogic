@@ -21,7 +21,16 @@ chmod +x "$stage/Install.command"
 component="$stage/Suno Logic.component"
 exe=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$component/Contents/Info.plist")
 binary="$component/Contents/MacOS/$exe"
-/usr/bin/lipo -verify_arch arm64 x86_64 "$binary"
+[[ -f "$binary" && -x "$binary" ]] || { echo "Missing AU executable: $binary"; exit 1; }
+# Query the architecture list first; avoid ambiguous -verify_arch argument parsing.
+archs=$(/usr/bin/lipo -archs "$binary")
+printf 'AU architectures: %s\n' "$archs"
+for required in x86_64 arm64; do
+  case " $archs " in
+    *" $required "*) ;;
+    *) echo "Missing required architecture: $required"; exit 1 ;;
+  esac
+done
 /usr/bin/lipo -info "$binary"
 for arch in arm64 x86_64; do
   info=$(xcrun vtool -arch "$arch" -show-build "$binary")
@@ -31,6 +40,7 @@ for arch in arm64 x86_64; do
   python3 - "$min" <<'PY'
 import sys
 v=tuple(map(int,sys.argv[1].split('.')))
+v=(v+(0,0,0))[:3]
 assert v <= (12,0,0), f'Deployment target too recent: {v}'
 PY
 done
@@ -42,7 +52,7 @@ mkdir -p "$validation_dir"
 /usr/bin/ditto "$component" "$validation_dir/Suno Logic.component"
 # A new registrar on a fresh runner can discover the installed component.
 /usr/bin/killall -9 AudioComponentRegistrar 2>/dev/null || true
-/usr/bin/auval -v aufx Snlg Slgc | tee dist/auval.log
+/usr/bin/auval -v aufx Snlg Slgc 2>&1 | tee dist/auval.log
 # auval output must explicitly confirm success, even if exit status was zero.
 grep -q 'AU VALIDATION SUCCEEDED' dist/auval.log
 cp dist/auval.log "$stage/"
