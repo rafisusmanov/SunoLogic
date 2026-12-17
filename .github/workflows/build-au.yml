@@ -8,20 +8,27 @@ on:
       - bridge/**
       - scripts/**
       - tests/**
+      - .github/workflows/build-au.yml
   workflow_dispatch:
+concurrency:
+  group: sunologic-build-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   macos-au:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Select Xcode 16.4
-        run: sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer
-      - name: Build universal AU and validate native slice
+      - name: Verify Intel environment and Xcode
+        run: |
+          test "$(uname -m)" = x86_64
+          xcodebuild -version
+          sw_vers
+      - name: Build universal AU and validate Intel slice
         run: bash scripts/build-cloud.sh
       - name: Upload validated release
         if: success()
